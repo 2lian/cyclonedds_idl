@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cyclonedds_idl"
+version = "0.1.0"
+description = "Pure-Python IDL/CDR layer extracted from CycloneDDS Python"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = "EPL-2.0 OR BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Elian NEPPEL" }
+]
+keywords = ["dds", "cdr", "idl", "cyclonedds", "serialization"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: OS Independent",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/2lian/cyclonedds-idl"
+Source = "https://github.com/2lian/cyclonedds-idl"
+Issues = "https://github.com/2lian/cyclonedds-idl/issues"
+Upstream = "https://github.com/eclipse-cyclonedds/cyclonedds-python"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["cyclonedds_idl", "cyclonedds_idl.*"]
+
+[tool.setuptools.package-data]
+cyclonedds_idl = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[tool.pixi.dependencies]
+pytest = "*"
+
+[tool.pixi.pypi-dependencies]
+cyclonedds_idl = { path = ".", editable = true }
+
+[tool.pixi.tasks]

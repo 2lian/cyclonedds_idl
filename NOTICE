@@ -1,0 +1,16 @@
+cyclonedds-idl
+
+This repository repackages and adapts the pure-Python IDL/CDR layer from the
+upstream project `eclipse-cyclonedds/cyclonedds-python`.
+
+Upstream source base:
+https://github.com/eclipse-cyclonedds/cyclonedds-python
+
+The copied/adapted source files preserve their original copyright headers and
+SPDX license identifier: EPL-2.0 OR BSD-3-Clause.
+
+Changes in this repository include:
+- package rename from `cyclonedds.idl` to `cyclonedds_idl`
+- packaging as a standalone pure-Python distribution
+- removal of DDS runtime bindings, native extensions, bundled libraries, and CLI tools
+- explicit disabling of DDS-XTypes metadata generation APIs
