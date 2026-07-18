@@ -20,4 +20,49 @@ else:
     from typing import Annotated, get_origin, get_args, get_type_hints  # noqa F401
 
 
-__all__ = ["Annotated", "get_origin", "get_args", "get_type_hints"]
+if sys.version_info >= (3, 14):
+    import annotationlib
+
+    def get_class_annotations(cls):
+        """Return class annotations without failing on unresolved forward refs."""
+        return annotationlib.get_annotations(
+            cls, format=annotationlib.Format.FORWARDREF
+        )
+
+    def merge_inherited_annotations(cls, bases):
+        """Preserve the IDL metaclass' historical inherited-annotation behavior."""
+        own_annotate = cls.__annotate__
+
+        if own_annotate is None:
+            inherited = {}
+            for base in bases:
+                inherited.update(get_class_annotations(base))
+            if inherited:
+                inherited.update(cls.__dict__.get("__annotations__", {}))
+                cls.__annotations__ = inherited
+            return
+
+        def annotate_with_bases(format):
+            annotations = {}
+            for base in bases:
+                annotations.update(annotationlib.get_annotations(base, format=format))
+            annotations.update(
+                annotationlib.call_annotate_function(
+                    own_annotate, format, owner=cls
+                )
+            )
+            return annotations
+
+        cls.__annotate__ = annotate_with_bases
+else:
+    def get_class_annotations(cls):
+        return cls.__annotations__
+
+    def merge_inherited_annotations(cls, bases):
+        return None
+
+
+__all__ = [
+    "Annotated", "get_origin", "get_args", "get_type_hints",
+    "get_class_annotations", "merge_inherited_annotations"
+]

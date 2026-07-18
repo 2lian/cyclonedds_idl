@@ -16,10 +16,17 @@ from enum import EnumMeta, Enum
 from inspect import isclass
 from struct import unpack
 from hashlib import md5
+import sys
 import threading
 
 from ._support import Buffer, Endianness, CdrKeyVmNamedJumpOp, KeyScanner, KeyScanResult, SerializeKind, DeserializeKind, DataTypeProperties
-from ._type_helper import get_origin, get_args, Annotated
+from ._type_helper import (
+    Annotated,
+    get_args,
+    get_class_annotations,
+    get_origin,
+    merge_inherited_annotations,
+)
 from ._type_normalize import get_idl_annotations, get_idl_field_annotations, get_extended_type_hints
 from ._machinery import Machine
 
@@ -298,7 +305,10 @@ class IdlMeta(type):
             del kwds["typename"]
 
         namespace = super().__prepare__(__name, __bases, **kwds)
-        namespace["__annotations__"] = {}
+        # Python 3.14 stores class annotations in a deferred annotate function.
+        # Pre-populating __annotations__ makes type.__new__ discard that function.
+        if sys.version_info < (3, 14):
+            namespace["__annotations__"] = {}
         namespace["__idl_annotations__"] = {}
         namespace["__idl_field_annotations__"] = {}
         if typename:
@@ -306,7 +316,8 @@ class IdlMeta(type):
 
         for base in __bases:
             if isinstance(base, IdlMeta):
-                namespace["__annotations__"].update(base.__annotations__)
+                if "__annotations__" in namespace:
+                    namespace["__annotations__"].update(base.__annotations__)
                 namespace["__idl_annotations__"].update(base.__idl_annotations__)
                 namespace["__idl_field_annotations__"].update(base.__idl_field_annotations__)
 
@@ -316,6 +327,16 @@ class IdlMeta(type):
     def __new__(metacls, name, bases, namespace, **kwds):
         IDLNamespaceScope.exit()
         new_cls = super().__new__(metacls, name, bases, dict(**namespace))
+
+        merge_inherited_annotations(new_cls, bases)
+
+        annotations = get_class_annotations(new_cls)
+        unknown_annotations = (
+            set(new_cls.__idl_field_annotations__) - set(annotations)
+        )
+        if unknown_annotations:
+            field = sorted(unknown_annotations)[0]
+            raise TypeError(f"Member {field} is not defined.")
 
         if "__idl_typename__" not in namespace:
             new_cls.__idl_typename__ = name
@@ -400,7 +421,8 @@ class IdlUnionMeta(IdlMeta):
         namespace = cast(Dict[str, Any], super().__prepare__(__name, __bases, **kwds))
         namespace["__idl_discriminator__"] = discriminator
         namespace["__idl_discriminator_is_key__"] = discriminator_is_key
-        namespace["__annotations__"] = {}
+        if sys.version_info < (3, 14):
+            namespace["__annotations__"] = {}
         namespace["__idl_annotations__"] = {}
         namespace["__idl_field_annotations__"] = {}
         IDLNamespaceScope.enter(namespace)
@@ -417,7 +439,7 @@ class IdlUnionMeta(IdlMeta):
         names = set()
 
         # Use RAW annotations here because the type strings can maybe not be resolved yet
-        for name, _type in new_cls.__annotations__.items():
+        for name, _type in get_class_annotations(new_cls).items():
             if get_origin(_type) != Annotated and len(get_args(_type)) != 2:
                 raise TypeError(f"Fields of a union need to be case or default, '{name}: {_type}' is not.")
             if name in ['value', 'discriminator']:
@@ -470,7 +492,8 @@ class IdlBitmaskMeta(type):
             del kwds["typename"]
 
         namespace = super().__prepare__(__name, __bases, **kwds)
-        namespace["__annotations__"] = {}
+        if sys.version_info < (3, 14):
+            namespace["__annotations__"] = {}
         namespace["__idl_annotations__"] = {}
         namespace["__idl_field_annotations__"] = {}
         IDLNamespaceScope.enter(namespace)
@@ -495,7 +518,7 @@ class IdlBitmaskMeta(type):
         if "bit_bound" not in new_cls.__idl_annotations__:
             new_cls.__idl_annotations__["bit_bound"] = 32
 
-        for name, type in new_cls.__annotations__.items():
+        for name, type in get_class_annotations(new_cls).items():
             if get_origin(type) == ClassVar:
                 continue
 

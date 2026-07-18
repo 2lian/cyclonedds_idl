@@ -1,0 +1,37 @@
+[workspace]
+name = "cyclonedds-idl"
+description = "Development and test environments for cyclonedds-idl"
+requires-pixi = ">=0.63.0"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64", "win-64"]
+
+[dependencies]
+pytest = "*"
+
+[pypi-dependencies]
+cyclonedds_idl = { path = ".", editable = true }
+
+[tasks]
+test = "pytest"
+
+[feature.py310.dependencies]
+python = "3.10.*"
+
+[feature.py311.dependencies]
+python = "3.11.*"
+
+[feature.py312.dependencies]
+python = "3.12.*"
+
+[feature.py313.dependencies]
+python = "3.13.*"
+
+[feature.py314.dependencies]
+python = "3.14.*"
+
+[environments]
+default = ["py314"]
+py310 = ["py310"]
+py311 = ["py311"]
+py312 = ["py312"]
+py313 = ["py313"]

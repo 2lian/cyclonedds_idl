@@ -33,7 +33,10 @@ def __field_annotate(pfield: str, annotation: str, value: Any) -> None:
     if not IDLNamespaceScope.current:
         raise TypeError("Cannot annotate fields while not in class scope")
 
-    if pfield not in IDLNamespaceScope.current["__annotations__"]:
+    annotations = IDLNamespaceScope.current.get("__annotations__")
+    # On Python 3.14+, source annotations are not added to the namespace until
+    # the class body has finished. IdlMeta validates deferred fields in __new__.
+    if annotations is not None and pfield not in annotations:
         raise TypeError(f"Member {pfield} is not defined.")
 
     if pfield not in IDLNamespaceScope.current["__idl_field_annotations__"]:

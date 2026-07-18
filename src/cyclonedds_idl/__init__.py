@@ -81,6 +81,7 @@ def make_idl_struct(
 ) -> Type[IdlStruct]:
     bases = tuple(list(bases) + [IdlStruct])
     namespace = IdlMeta.__prepare__(class_name, bases, typename=typename)
+    namespace.setdefault("__annotations__", {})
 
     for fieldname, _type in fields.items():
         namespace["__annotations__"][fieldname] = _type
@@ -246,6 +247,7 @@ def make_idl_union(
         discriminator=discriminator,
         discriminator_is_key=discriminator_is_key,
     )
+    namespace.setdefault("__annotations__", {})
 
     for fieldname, _type in fields.items():
         namespace["__annotations__"][fieldname] = _type
@@ -283,6 +285,7 @@ def make_idl_bitmask(
 ) -> Type[IdlBitmask]:
 
     namespace = IdlBitmaskMeta.__prepare__(class_name, (IdlBitmask,), typename=typename)
+    namespace.setdefault("__annotations__", {})
 
     for fieldname in fields:
         namespace["__annotations__"][fieldname] = bool
